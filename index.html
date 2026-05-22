@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>💎 全方位資產配置與生涯規劃大師系統</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#121212">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        /* ==================== 全域核心視覺風格 ==================== */
+        body{font-family:'Microsoft JhengHei',sans-serif;background:#121212;padding:15px;color:#e0e0e0;margin:0}
+        .container{max-width:1200px;margin:auto;background:#1e1e1e;padding:20px;border-radius:10px;box-shadow: 0 4px 15px rgba(0,0,0,0.5);}
+        h1{text-align:center;color:#fff;font-size:1.5em;margin-bottom:20px}
+        
+        /* 頂部頁籤導覽列 (Tabs Navigation) */
+        .tabs { display: flex; gap: 8px; margin-bottom: 20px; border-bottom: 2px solid #333; padding-bottom: 10px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        .tabs::-webkit-scrollbar { height: 4px; }
+        .tabs::-webkit-scrollbar-thumb { background: #444; border-radius: 2px; }
+        
+        .tab-btn { background: #2a2a2a; color: #aaa; border: 1px solid #444; padding: 12px 18px; border-radius: 6px 6px 0 0; font-size: 15px; font-weight: bold; cursor: pointer; white-space: nowrap; transition: all 0.3s; flex: 1; text-align: center; }
+        .tab-btn:hover { background: #333; color: #fff; }
+        .tab-btn.active { background: #294a73; color: #fff; border-color: #294a73; box-shadow: 0 -2px 10px rgba(77,173,255,0.2); }
+        
+        /* 頁籤內容主容器 */
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* 通用元件樣式 */
+        .section-title { color: #4dadff; font-size: 1.1em; border-bottom: 1px solid #333; padding-bottom: 5px; margin-top: 20px; margin-bottom: 15px; font-weight: bold;}
+        .panel{display:flex;flex-wrap:wrap;gap:15px;margin-bottom:15px;padding:15px;background:#2a2a2a;border-radius:8px;}
+        .grp{flex:1 1 180px;display:flex;flex-direction:column}
+        label{font-weight:bold;margin-bottom:5px;color:#b0b0b0;font-size:.9em}
+        input, select{padding:8px;border:1px solid #444;border-radius:4px;font-size:15px;background:#333;color:#fff}
+        input:focus, select:focus { outline: none; border-color: #4dadff; }
+        .btn{width:100%;padding:12px;background:#294a73;color:#fff;border:none;border-radius:6px;font-size:16px;font-weight:bold;cursor:pointer;margin-bottom:15px}
+        
+        /* 通用指標卡片 */
+        .result-cards { display: flex; flex-wrap: wrap; gap: 15px; margin-top: 15px; margin-bottom: 20px; }
+        .card { flex: 1 1 200px; background: #222; border-top: 4px solid #555; padding: 15px; border-radius: 6px; box-sizing: border-box; text-align: center;}
+        
+        /* 全域表格主容器（高規格 80vh 大視野） */
+        .tbl-box{max-height:80vh;overflow-y:auto;border:1px solid #333}
+        table{width:100%;border-collapse:collapse;min-width:950px;background:#1a1a1a}
+        th,td{border:1px solid #333;padding:8px 10px;text-align:right}
+        th{background:#294a73;color:#fff;text-align:center;position:sticky;top:0;z-index:1}
+        tr:nth-child(even){background:#222}
+        .c{text-align:center;color:#aaa}
+        
+        /* 亮點色彩標記 */
+        .c-red{color:#ff8533;font-weight:bold}
+        .c-blue{color:#4dadff;font-weight:bold}
+        .c-purp{color:#c084fc;font-weight:bold}
+        .c-grn{color:#4ade80;font-weight:bold}
+        .c-ylw{color:#f1c40f;font-weight:bold}
+
+        /* 通用圖表外盒 (捲軸區) */
+        .chart-box{ background:#1a1a1a; border:1px solid #333; border-radius:8px; padding:15px; margin-bottom:20px; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; }
+        .chart-box::-webkit-scrollbar { height: 8px; }
+        .chart-box::-webkit-scrollbar-track { background: #1a1a1a; }
+        .chart-box::-webkit-scrollbar-thumb { background: #4dadff; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>💎 全方位資產配置與生涯規劃門戶</h1>
+    
+    <div class="tabs">
+        <div class="tab-btn active" onclick="switchTab('tab-insurance')">📊 保單終身試算</div>
+        <div class="tab-btn" onclick="switchTab('tab-budget')">💰 收支預算分配</div>
+        <div class="tab-btn" onclick="switchTab('tab-timeline')">⏳ 人生計畫推演</div>
+        <div class="tab-btn" onclick="switchTab('tab-inflation')">⚡ 通膨實質縮水</div>
+    </div>
+
+    <div id="tab-insurance" class="tab-content active">
+        <div class="panel">
+            <div class="grp"><label>被保險人性別</label><select id="insGender" onchange="calcInsurance()"><option value="M">男性</option><option value="F">女性</option></select></div>
+            <div class="grp"><label>投保年齡 (0-104)</label><input type="number" id="insAge" value="25" onchange="calcInsurance()"></div>
+            <div class="grp"><label>繳費年期 (年)</label><input type="number" id="insPayYears" value="25" onchange="calcInsurance()"></div>
+            <div class="grp"><label>預估年報酬率 (%)</label><input type="number" id="insRoi" value="6" step="0.5" onchange="calcInsurance()"></div>
+            <div class="grp"><label>基本保額 (元)</label><input type="number" id="insSum" value="4500000" step="100000" onchange="calcInsurance()"></div>
+            <div class="grp"><label>每年基本保費 (元)</label><input type="number" id="insPremium" value="120000" step="10000" onchange="calcInsurance()"></div>
+            <div class="grp"><label>每年加碼金額 (元)</label><input type="number" id="insTopUp" value="0" step="10000" onchange="calcInsurance()"></div>
+        </div>
+        <button id="toggleInsBtn" class="btn" onclick="toggleInsChart()">📊 展開走勢分析圖</button>
+        <div id="insChartBox" class="chart-box" style="display:none; height:500px;">
+            <div id="insScrollArea" style="height: 100%;"><canvas id="insChart"></canvas></div>
+        </div>
+        <div class="tbl-box">
+            <table>
+                <thead>
+                    <tr><th>保單年度</th><th>年齡</th><th>繳入金額</th><th>保費費用</th><th>管理費</th><th>保險成本</th><th>帳戶價值</th><th>身故保險金</th><th>加碼金額</th><th>特別紅利</th></tr>
+                </thead>
+                <tbody id="insBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="tab-budget" class="tab-content">
+        <div class="section-title">💵 每月總收入</div>
+        <div class="panel">
+            <div class="grp"><label>月薪 / 總收入 (元)</label><input type="number" id="budIncome" value="50000" oninput="calcBudget()"></div>
+        </div>
+        <div class="section-title">🏠 必要開銷 (生存底線)</div>
+        <div class="panel">
+            <div class="grp"><label>食 (伙食費)</label><input type="number" id="budFood" value="10000" oninput="calcBudget()"></div>
+            <div class="grp"><label>住 (房租/房貸)</label><input type="number" id="budHouse" value="12000" oninput="calcBudget()"></div>
+            <div class="grp"><label>行 (交通/油錢)</label><input type="number" id="budTrans" value="3000" oninput="calcBudget()"></div>
+            <div class="grp"><label>其他必要開銷 (水電/通訊/學貸)</label><input type="number" id="budOtherNeeds" value="2000" oninput="calcBudget()"></div>
+        </div>
+        <div class="section-title">☕ 浮動開銷 (生活品質)</div>
+        <div class="panel">
+            <div class="grp"><label>衣 (服飾/購物)</label><input type="number" id="budCloth" value="3000" oninput="calcBudget()"></div>
+            <div class="grp"><label>育樂 (交際/娛樂/訂閱)</label><input type="number" id="budPlay" value="5000" oninput="calcBudget()"></div>
+        </div>
+        <div class="section-title">🛡️ 風險防護網 (保命錢)</div>
+        <div class="panel">
+            <div class="grp"><label>保險費 (月攤提)</label><input type="number" id="budInsure" value="3000" oninput="calcBudget()"></div>
+            <div class="grp"><label>緊急預備金 (提撥)</label><input type="number" id="budEmerg" value="2000" oninput="calcBudget()"></div>
+        </div>
+        <div class="result-cards">
+            <div class="card" style="border-top-color: #ff8533;"><h3>必要開銷</h3><p id="budTxtNeeds" style="color:#ff8533;">0</p><div class="c" id="budPctNeeds">佔比 0%</div></div>
+            <div class="card" style="border-top-color: #c084fc;"><h3>浮動開銷</h3><p id="budTxtWants" style="color:#c084fc;">0</p><div class="c" id="budPctWants">佔比 0%</div></div>
+            <div class="card" style="border-top-color: #4dadff;"><h3>風險防護</h3><p id="budTxtProtect" style="color:#4dadff;">0</p><div class="c" id="budPctProtect">佔比 0%</div></div>
+            <div class="card" id="budCardSave" style="border-top-color: #4ade80;"><h3>可儲蓄理財餘額</h3><p id="budTxtSave" style="color:#4ade80;">0</p><div class="c" id="budPctSave">佔比 0%</div></div>
+        </div>
+        <div style="background: #1a1a1a; border: 1px solid #333; border-radius: 8px; padding: 20px; height: 350px;">
+            <canvas id="budChart"></canvas>
+        </div>
+    </div>
+
+    <div id="tab-timeline" class="tab-content">
+        <div class="section-title">👤 基本規劃設定</div>
+        <div class="panel">
+            <div class="grp"><label>目前年齡 (歲)</label><input type="number" id="timeCurAge" value="25" oninput="calcTimeline()"></div>
+            <div class="grp"><label>預估規劃至年齡 (歲)</label><input type="number" id="timeFinalAge" value="85" oninput="calcTimeline()"></div>
+            <div class="grp"><label>自己基本開銷 (年/元)</label><input type="number" id="timeMyExp" value="360000" oninput="calcTimeline()"></div>
+            <div class="grp"><label>孝親費開銷 (年/元)</label><input type="number" id="timeParentExp" value="120000" oninput="calcTimeline()"></div>
+        </div>
+        <div class="section-title">💍 階段里程碑 (重大支出)</div>
+        <div class="panel">
+            <div class="grp"><label>預計結婚年齡 (歲)</label><input type="number" id="timeMarAge" value="30" oninput="calcTimeline()"></div>
+            <div class="grp"><label>結婚預估總花費 (元)</label><input type="number" id="timeMarCost" value="600000" oninput="calcTimeline()"></div>
+            <div class="grp"><label>預計生小孩年齡 (歲)</label><input type="number" id="timeChildAge" value="32" oninput="calcTimeline()"></div>
+            <div class="grp"><label>小孩年養育費 (元/持續22年)</label><input type="number" id="timeChildCost" value="250000" oninput="calcTimeline()"></div>
+        </div>
+        <div class="panel">
+            <div class="grp"><label>預計買車年齡 (歲)</label><input type="number" id="timeCarAge" value="28" oninput="calcTimeline()"></div>
+            <div class="grp"><label>買車費用/頭期款 (元)</label><input type="number" id="timeCarBase" value="800000" oninput="calcTimeline()"></div>
+            <div class="grp"><label>後續年車貸/養車費 (元)</label><input type="number" id="timeCarAnnual" value="120000" oninput="calcTimeline()"></div>
+            <div class="grp"><label>車貸持續年限 (年)</label><input type="number" id="timeCarYears" value="7" oninput="calcTimeline()"></div>
+        </div>
+        <div class="panel">
+            <div class="grp"><label>預計買房年齡 (歲)</label><input type="number" id="timeHouseAge" value="35" oninput="calcTimeline()"></div>
+            <div class="grp"><label>買房頭期款+裝潢 (元)</label><input type="number" id="timeHouseBase" value="3000000" oninput="calcTimeline()"></div>
+            <div class="grp"><label>後續每年房貸支出 (元)</label><input type="number" id="timeHouseAnnual" value="480000" oninput="calcTimeline()"></div>
+            <div class="grp"><label>房貸攤還年限 (年)</label><input type="number" id="timeHouseYears" value="30" oninput="calcTimeline()"></div>
+        </div>
+        <div class="result-cards">
+            <div class="card" style="border-top-color: #294a73;"><h3>🌍 人生終身總責任開銷</h3><p id="timeCardTotal">0 元</p></div>
+            <div class="card" style="border-top-color: #ff8533; background: rgba(255,133,51,0.05);"><h3>🔥 財務壓力最高峰年度</h3><p id="timeCardPeakAge">0 歲</p><div class="c" id="timeCardPeakAmount" style="color:#ff8533; font-weight:bold; margin-top:5px;">該年支出：0 元</div></div>
+        </div>
+        <div class="chart-box" style="height:500px;">
+            <div id="timeScrollArea" style="height: 100%;"><canvas id="timeChart"></canvas></div>
+        </div>
+        <div class="tbl-box">
+            <table>
+                <thead>
+                    <tr><th>年度</th><th>年齡</th><th>固定開銷(自己+孝親)</th><th>重大事件/備註</th><th>里程碑/波段支出</th><th>該年總支出</th></tr>
+                </thead>
+                <tbody id="timeTb"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="tab-inflation" class="tab-content">
+        <div class="panel">
+            <div class="grp"><label>目前資產或月生活費 (元)</label><input type="number" id="infAmount" value="1000000" onchange="calcInflation()"></div>
+            <div class="grp"><label>預估年通貨膨脹率 (%)</label><input type="number" id="infRate" value="3" step="0.1" onchange="calcInflation()"></div>
+            <div class="grp"><label>預估看見影響的年數 (年)</label><input type="number" id="infYears" value="30" onchange="calcInflation()"></div>
+        </div>
+        <div class="result-cards">
+            <div class="card" style="border-top-color: #ff8533; background: rgba(255,133,51,0.03);"><h3>⚠️ 實質購買力縮水殘值</h3><p id="infCardShrink" style="color:#ff8533;">0 元</p></div>
+            <div class="card" style="border-top-color: #4dadff;"><h3>📈 未來等值所需名目金額</h3><p id="infCardRequired" style="color:#4dadff;">0 元</p></div>
+        </div>
+        <div class="chart-box" style="height:450px;">
+            <div id="infScrollArea" style="height: 100%;"><canvas id="infChart"></canvas></div>
+        </div>
+        <div class="tbl-box">
+            <table style="min-width:600px;">
+                <thead>
+                    <tr><th>經過年度</th><th>資產實質購買力 (購買力下降)</th><th>等值當下價值所需金額 (開銷變貴)</th></tr>
+                </thead>
+                <tbody id="infTb"></tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // ==================== 🚀 核心神奇算法：分段線性等距引擎 ====================
+    // 將真實世界不對等金額轉換為虛擬等距位置 (0-10百萬每百萬+1格; 10百萬以上每千萬+1格)
+    function valToPos(val) {
+        if (val <= 10000000) {
+            return val / 1000000;
+        } else {
+            return 10 + (val - 10000000) / 10000000;
+        }
+    }
+    // 將虛擬座標轉換回精準元世界
+    function posToVal(pos) {
+        if (pos <= 10) {
+            return pos * 1000000;
+        } else {
+            return 10000000 + (pos - 10) * 10000000;
+        }
+    }
+
+    // ==================== 頁籤切換核心邏輯 ====================
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+        
+        document.getElementById(tabId).classList.add('active');
+        event.currentTarget.classList.add('active');
+        
+        if(tabId === 'tab-insurance') calcInsurance();
+        if(tabId === 'tab-budget') calcBudget();
+        if(tabId === 'tab-timeline') calcTimeline();
+        if(tabId === 'tab-inflation') calcInflation();
+    }
+
+    function globalFm(n) {
+        return (isNaN(n) || n === 0) ? "0" : Math.round(n).toLocaleString('en-US');
+    }
+
+    // ==================== 模組 1：投資型保單功能 ====================
+    const rtM = [0.27,0.16,0.14,0.12,0.10,0.10,0.09,0.09,0.10,0.10,0.10,0.11,0.13,0.15,0.19,0.25,0.28,0.32,0.34,0.36,0.36,0.37,0.38,0.39,0.39,0.41,0.42,0.43,0.45,0.47,0.55,0.58,0.62,0.67,0.73,0.81,0.89,0.97,1.06,1.16,1.27,1.39,1.51,1.64,1.78,2.01,2.17,2.34,2.52,2.71,2.89,3.10,3.32,3.56,3.82,4.22,4.51,4.84,5.19,5.57,6.22,6.67,7.18,7.74,8.57,9.39,10.19,11.12,12.18,13.36,15.42,16.86,18.43,20.14,22.02,23.90,26.17,28.66,31.41,34.40,37.65,41.15,44.93,49.04,53.53,58.46,63.90,69.89,76.25,82.96,90.68,99.60,108.45,118.10,128.61,140.07,152.57,166.19,181.04,197.23,214.87,233.56,252.82,273.28,294.95,317.80];
+    const rtF = [0.21,0.12,0.10,0.09,0.08,0.07,0.07,0.07,0.06,0.06,0.06,0.06,0.06,0.07,0.08,0.11,0.12,0.13,0.14,0.15,0.15,0.16,0.16,0.17,0.17,0.20,0.21,0.22,0.23,0.24,0.26,0.28,0.30,0.32,0.34,0.37,0.40,0.43,0.46,0.50,0.55,0.59,0.64,0.69,0.74,0.85,0.91,0.98,1.05,1.13,1.19,1.27,1.37,1.46,1.56,1.80,1.92,2.06,2.22,2.41,2.77,3.01,3.27,3.57,3.91,4.67,5.12,5.66,6.27,6.97,8.10,9.00,10.04,11.21,12.54,13.61,15.26,17.12,19.18,21.47,23.99,26.76,29.82,33.22,37.01,41.28,46.09,51.51,57.60,64.40,71.99,80.42,89.76,100.11,111.53,124.14,138.04,153.31,170.05,188.36,208.32,229.99,253.43,278.66,305.67,334.39];
+    let insChartObj = null;
+
+    function toggleInsChart() {
+        let box = document.getElementById('insChartBox');
+        let btn = document.getElementById('toggleInsBtn');
+        if(box.style.display === 'none') {
+            box.style.display = 'block';
+            btn.innerText = '📊 隱藏走勢分析圖';
+            calcInsurance();
+            setTimeout(() => { box.scrollLeft = 0; }, 60);
+        } else {
+            box.style.display = 'none';
+            btn.innerText = '📊 展開走勢分析圖';
+        }
+    }
+
+    function calcInsurance() {
+        const tb = document.getElementById('insBody');
+        if(!tb) return;
+        let gender = document.getElementById('insGender').value;
+        let age = parseInt(document.getElementById('insAge').value) || 0;
+        let py = parseInt(document.getElementById('insPayYears').value) || 0;
+        let roi = (parseFloat(document.getElementById('insRoi').value) || 0) / 100;
+        let sumA = parseFloat(document.getElementById('insSum').value) || 0;
+        let prem = parseFloat(document.getElementById('insPremium').value) || 0;
+        let topU = parseFloat(document.getElementById('insTopUp').value) || 0;
+
+        let prev = 0, cum = 0, html = "";
+        let labels = [], dPrem = [], dAV = [], dDB = [];
+        let mROI = Math.pow(1 + roi, 1/12) - 1;
+        let maxYr = 104 - age + 1;
+
+        if (maxYr <= 0) { tb.innerHTML = ''; return; }
+
+        for(let yr=1; yr<=maxYr; yr++) {
+            let cAge = age + yr - 1;
+            let pPaid = (yr <= py) ? prem : 0;
+            let tPaid = (yr <= py) ? topU : 0;
+            cum += (pPaid + tPaid);
+
+            let fPct = 0;
+            if(yr===1) fPct=0.598; else if(yr===2) fPct=0.448; else if(yr===3) fPct=0.348; else if(yr<=5) fPct=0.048;
+            let chg = (pPaid * fPct) + (tPaid * 0.03);
+            let adm = (cum < 600000) ? 1200 : (cum < 1200000 ? 600 : 0);
+            let bns = 0;
+            if(yr>=7&&yr<=11) bns = prem*0.02; else if(yr>=12&&yr<=16) bns = prem*0.03; else if(yr>=17&&yr<=21) bns = prem*0.05; else if(yr>=22&&yr<=26) bns = prem*0.2;
+
+            let currentMultiplier = 1.0;
+            if (cAge <= 30) currentMultiplier = 2.1;
+            else if (cAge <= 40) currentMultiplier = 1.8;
+            else if (cAge <= 50) currentMultiplier = 1.6;
+            else if (cAge <= 60) currentMultiplier = 1.3;
+            else if (cAge <= 70) currentMultiplier = 1.2;
+            else if (cAge <= 90) currentMultiplier = 1.05;
+
+            let arr = (gender==='M') ? rtM : rtF;
+            let rate = arr[cAge >= arr.length ? arr.length-1 : cAge];
+
+            let yIns = 0;
+            for(let m=1; m<=12; m++) {
+                if(m===1) prev += (pPaid + tPaid - chg + bns);
+                prev -= (adm/12); if(prev<0) prev=0;
+                let mIns = 0;
+                if(cAge < 91) {
+                    let eDB = Math.max(sumA, prev * currentMultiplier);
+                    mIns = (Math.max(0, eDB - prev) / 10000) * rate;
+                }
+                prev -= mIns; if(prev<0) prev=0;
+                yIns += mIns;
+                prev = prev * (1 + mROI);
+            }
+
+            let eAV = Math.round(prev);
+            let eDB = (cAge >= 91) ? eAV : Math.max(sumA, eAV * currentMultiplier); 
+            let dBnf = Math.round(eDB); 
+
+            labels.push(cAge); dPrem.push(cum); dAV.push(eAV); dDB.push(dBnf);
+
+            html += `<tr><td class='c'>${yr}</td><td class='c'>${cAge}</td><td>${globalFm(pPaid)}</td><td>${globalFm(chg)}</td><td>${globalFm(adm)}</td><td class='c-ylw'>${globalFm(yIns)}</td><td class='c-red'>${globalFm(eAV)}</td><td class='c-blue'>${globalFm(dBnf)}</td><td class='c-purp'>${globalFm(tPaid)}</td><td class='c-grn'>${globalFm(bns)}</td></tr>`;
+        }
+        tb.innerHTML = html;
+
+        document.getElementById('insScrollArea').style.width = Math.max(1000, maxYr * 35) + "px";
+
+        if(document.getElementById('insChartBox').style.display !== 'none' && typeof Chart !== 'undefined') {
+            let ctx = document.getElementById('insChart').getContext('2d');
+            if(insChartObj) insChartObj.destroy();
+            insChartObj = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    // 🚀 核心升級：將真實數值透過 valToPos 壓縮投影到圖表上
+                    datasets: [
+                        { label: '累積繳費', data: dPrem.map(valToPos), borderColor: '#c084fc', backgroundColor: '#c084fc', borderWidth: 3, pointRadius: 0, pointHoverRadius: 6, tension: 0.2 },
+                        { label: '帳戶價值', data: dAV.map(valToPos), borderColor: '#ff8533', backgroundColor: '#ff8533', borderWidth: 3, pointRadius: 0, pointHoverRadius: 6, tension: 0.2 },
+                        { label: '身故保障', data: dDB.map(valToPos), borderColor: '#4dadff', backgroundColor: '#4dadff', borderWidth: 3, pointRadius: 0, pointHoverRadius: 6, tension: 0.2 }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        x: { grid: { color: '#333' }, ticks: { color: '#aaa', font: { size: 13 }, callback: function(v, i) { let yr = i + 1; return (yr <= 40 || yr % 5 === 0) ? labels[i] : null; } } },
+                        y: { 
+                            grid: { color: '#333' }, beginAtZero: true,
+                            // 🚀 核心升級：強制作出 1、2、3、4 的等距虛擬刻度線
+                            afterBuildTicks: function(scale) {
+                                let maxPos = Math.ceil(scale.max) || 10;
+                                let customTicks = [];
+                                for (let i = 0; i <= maxPos; i++) {
+                                    customTicks.push({ value: i });
+                                }
+                                scale.ticks = customTicks;
+                            },
+                            // 🚀 核心升級：將虛擬刻度還原解鎖成文字，完美展現「百萬、千萬等距」
+                            ticks: { 
+                                color: '#aaa', 
+                                font: { size: 13 },
+                                callback: function(value) { 
+                                    let realVal = posToVal(value);
+                                    if (realVal === 0) return '0';
+                                    return (realVal / 10000) + '萬'; 
+                                } 
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: { labels: { color: '#fff', font: { size: 14 } } },
+                        tooltip: {
+                            backgroundColor: 'rgba(20,20,20,0.95)', titleColor: '#4dadff', bodyFont: { size: 15 }, padding: 12,
+                            callbacks: { 
+                                title: function(c) { return '第 ' + (c[0].dataIndex + 1) + ' 年 (' + c[0].label + ' 歲)'; },
+                                // 🚀 核心升級：浮動浮動提示框內部依然精確回報原本的「真實元數字」
+                                label: function(c) { 
+                                    let realVal = posToVal(c.raw);
+                                    return c.dataset.label + '：' + Math.round(realVal).toLocaleString('en-US') + ' 元'; 
+                                } 
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    }
+
+    // ==================== 模組 2：收支與預算分配功能 ====================
+    let budChartObj = null;
+
+    function calcBudget() {
+        let inc = parseFloat(document.getElementById('budIncome').value) || 0;
+        let food = parseFloat(document.getElementById('budFood').value) || 0;
+        let house = parseFloat(document.getElementById('budHouse').value) || 0;
+        let trans = parseFloat(document.getElementById('budTrans').value) || 0;
+        let otherNeeds = parseFloat(document.getElementById('budOtherNeeds').value) || 0;
+        let cloth = parseFloat(document.getElementById('budCloth').value) || 0;
+        let play = parseFloat(document.getElementById('budPlay').value) || 0;
+        let insure = parseFloat(document.getElementById('budInsure').value) || 0;
+        let emerg = parseFloat(document.getElementById('budEmerg').value) || 0;
+
+        let totalNeeds = food + house + trans + otherNeeds;
+        let totalWants = cloth + play;
+        let totalProtect = insure + emerg;
+        let totalSave = inc - (totalNeeds + totalWants + totalProtect);
+
+        let pNeeds = inc > 0 ? ((totalNeeds / inc) * 100).toFixed(1) : 0;
+        let pWants = inc > 0 ? ((totalWants / inc) * 100).toFixed(1) : 0;
+        let pProtect = inc > 0 ? ((totalProtect / inc) * 100).toFixed(1) : 0;
+        let pSave = inc > 0 ? ((totalSave / inc) * 100).toFixed(1) : 0;
+
+        document.getElementById('budTxtNeeds').innerText = globalFm(totalNeeds);
+        document.getElementById('budPctNeeds').innerText = '佔比 ' + pNeeds + '%';
+        document.getElementById('budTxtWants').innerText = globalFm(totalWants);
+        document.getElementById('budPctWants').innerText = '佔比 ' + pWants + '%';
+        document.getElementById('budTxtProtect').innerText = globalFm(totalProtect);
+        document.getElementById('budPctProtect').innerText = '佔比 ' + pProtect + '%';
+        document.getElementById('budTxtSave').innerText = globalFm(totalSave);
+        document.getElementById('budPctSave').innerText = '佔比 ' + pSave + '%';
+
+        let cardSave = document.getElementById('budCardSave');
+        if (totalSave < 0) {
+            cardSave.style.borderTopColor = '#ff4d4d';
+            cardSave.style.background = 'rgba(255, 77, 77, 0.1)';
+            document.getElementById('budPctSave').innerText = '⚠️ 嚴重透支';
+        } else {
+            cardSave.style.borderTopColor = '#4ade80';
+            cardSave.style.background = '#222';
+        }
+
+        if (document.getElementById('tab-budget').classList.contains('active') && typeof Chart !== 'undefined') {
+            let ctx = document.getElementById('budChart').getContext('2d');
+            if (budChartObj) budChartObj.destroy();
+            budChartObj = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['必要開銷', '浮動開銷', '風險防護', '儲蓄理財'],
+                    datasets: [{ data: [totalNeeds, totalWants, totalProtect, totalSave > 0 ? totalSave : 0], backgroundColor: ['#ff8533', '#c084fc', '#4dadff', '#4ade80'], borderWidth: 0, hoverOffset: 10 }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, cutout: '65%',
+                    plugins: {
+                        legend: { position: 'right', labels: { color: '#fff', font: { size: 14 } } },
+                        tooltip: {
+                            backgroundColor: 'rgba(20,20,20,0.95)', bodyFont: { size: 15 }, padding: 12,
+                            callbacks: { label: function(c) { let pct = inc > 0 ? Math.round((c.raw / inc) * 100) : 0; return ' ' + c.label + ': ' + globalFm(c.raw) + ' 元 (' + pct + '%)'; } }
+                        }
+                    }
+                }
+            });
+        }
+    }
+
+    // ==================== 模組 3：人生計畫時間軸功能 ====================
+    let timeChartObj = null;
+
+    function calcTimeline() {
+        const tb = document.getElementById('timeTb');
+        if(!tb) return;
+        let curAge = parseInt(document.getElementById('timeCurAge').value) || 25;
+        let finalAge = parseInt(document.getElementById('timeFinalAge').value) || 85;
+        let myExp = parseFloat(document.getElementById('timeMyExp').value) || 0;
+        let parentExp = parseFloat(document.getElementById('timeParentExp').value) || 0;
+        let marAge = parseInt(document.getElementById('timeMarAge').value) || 0;
+        let marCost = parseFloat(document.getElementById('timeMarCost').value) || 0;
+        let childAge = parseInt(document.getElementById('timeChildAge').value) || 0;
+        let childCost = parseFloat(document.getElementById('timeChildCost').value) || 0;
+        let carAge = parseInt(document.getElementById('timeCarAge').value) || 0;
+        let carBase = parseFloat(document.getElementById('timeCarBase').value) || 0;
+        let carAnnual = parseFloat(document.getElementById('timeCarAnnual').value) || 0;
+        let carYears = parseInt(document.getElementById('timeCarYears').value) || 0;
+        let houseAge = parseInt(document.getElementById('timeHouseAge').value) || 0;
+        let houseBase = parseFloat(document.getElementById('timeHouseBase').value) || 0;
+        let houseAnnual = parseFloat(document.getElementById('timeHouseAnnual').value) || 0;
+        let houseYears = parseInt(document.getElementById('timeHouseYears').value) || 0;
+
+        let totalYears = finalAge - curAge + 1;
+        if (totalYears <= 0) { tb.innerHTML = ''; return; }
+
+        let labels = [], dTotalExp = [], html = "";
+        let lifetimeTotal = 0, peakExpense = 0, peakAge = curAge;
+
+        for (let yr = 1; yr <= totalYears; yr++) {
+            let cAge = curAge + yr - 1;
+            let currentFixed = myExp + parentExp;
+            let currentMilestone = 0; let eventNotes = [];
+
+            if (cAge === marAge) { currentMilestone += marCost; eventNotes.push("💍結婚"); }
+            if (cAge >= childAge && cAge < childAge + 22) { currentMilestone += childCost; eventNotes.push("👶養育小孩"); }
+            if (cAge === carAge) { currentMilestone += carBase; eventNotes.push("🚗購車頭期"); }
+            if (cAge >= carAge && cAge < carAge + carYears) { currentMilestone += carAnnual; if (cAge !== carAge) eventNotes.push("🛠️車貸養車"); }
+            if (cAge === houseAge) { currentMilestone += houseBase; eventNotes.push("🏠購屋頭期"); }
+            if (cAge >= houseAge && cAge < houseAge + houseYears) { currentMilestone += houseAnnual; if (cAge !== houseAge) eventNotes.push("🏦房屋貸款"); }
+
+            let annualTotal = currentFixed + currentMilestone;
+            lifetimeTotal += annualTotal;
+            if (annualTotal > peakExpense) { peakExpense = annualTotal; peakAge = cAge; }
+
+            labels.push(cAge); dTotalExp.push(annualTotal);
+            html += `<tr><td class="c">${yr}</td><td class="c">${cAge} 歲</td><td>${globalFm(currentFixed)}</td><td style="color:#f1c40f; text-align:left; font-weight:bold;">${eventNotes.length>0?eventNotes.join("+"):"—"}</td><td>${globalFm(currentMilestone)}</td><td style="color:#ff8533; font-weight:bold;">${globalFm(annualTotal)}</td></tr>`;
+        }
+        tb.innerHTML = html;
+
+        document.getElementById('timeCardTotal').innerText = globalFm(lifetimeTotal) + " 元";
+        document.getElementById('timeCardPeakAge').innerText = peakAge + " 歲";
+        document.getElementById('timeCardPeakAmount').innerText = "該年支出：" + globalFm(peakExpense) + " 元";
+
+        document.getElementById('timeScrollArea').style.width = Math.max(1000, totalYears * 35) + "px";
+
+        if (document.getElementById('tab-timeline').classList.contains('active') && typeof Chart !== 'undefined') {
+            let ctx = document.getElementById('timeChart').getContext('2d');
+            if (timeChartObj) timeChartObj.destroy();
+            timeChartObj = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    // 🚀 同步套用分段對齊算法
+                    datasets: [{ label: '年度總支出責任線', data: dTotalExp.map(valToPos), borderColor: '#ff8533', backgroundColor: 'rgba(255, 133, 51, 0.1)', borderWidth: 3, pointRadius: 0, pointHoverRadius: 6, fill: true, tension: 0.1 }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        x: { grid: { color: '#333' }, ticks: { color: '#aaa', font: { size: 13 }, callback: function(v, i) { let yr = i + 1; return (yr <= 40 || yr % 5 === 0) ? labels[i] : null; } } },
+                        y: { 
+                            grid: { color: '#333' }, beginAtZero: true,
+                            afterBuildTicks: function(scale) {
+                                let maxPos = Math.ceil(scale.max) || 10;
+                                let customTicks = [];
+                                for (let i = 0; i <= maxPos; i++) customTicks.push({ value: i });
+                                scale.ticks = customTicks;
+                            },
+                            ticks: { 
+                                color: '#aaa', 
+                                callback: function(v) { 
+                                    let realVal = posToVal(v);
+                                    return realVal === 0 ? '0' : (realVal/10000)+'萬'; 
+                                } 
+                            } 
+                        }
+                    },
+                    plugins: {
+                        legend: { labels: { color: '#fff', font: { size: 14 } } },
+                        tooltip: {
+                            backgroundColor: 'rgba(20,20,20,0.95)', titleColor: '#4dadff', bodyFont: { size: 15 }, padding: 12,
+                            callbacks: { 
+                                title: function(c) { return '年齡：' + c[0].label + ' 歲 (第 ' + (c[0].dataIndex + 1) + ' 年)'; }, 
+                                label: function(c) { let realVal = posToVal(c.raw); return ' 該年預估總支出：' + Math.round(realVal).toLocaleString('en-US') + ' 元'; } 
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    }
+
+    // ==================== 模組 4：通膨計算功能 ====================
+    let infChartInstance = null;
+
+    function calcInflation() {
+        const tb = document.getElementById('infTb');
+        if(!tb) return;
+        let amount = parseFloat(document.getElementById('infAmount').value) || 0;
+        let rate = (parseFloat(document.getElementById('infRate').value) || 0) / 100;
+        let years = parseInt(document.getElementById('infYears').value) || 0;
+
+        if(years <= 0) { tb.innerHTML = ''; return; }
+        let html = "", labels = [], shrinkData = [], requiredData = [];
+        let currentShrink = amount, currentRequired = amount;
+
+        for(let i = 0; i <= years; i++) {
+            if (i > 0) { currentShrink = amount / Math.pow(1 + rate, i); currentRequired = amount * Math.pow(1 + rate, i); }
+            labels.push("第 " + i + " 年"); shrinkData.push(Math.round(currentShrink)); requiredData.push(Math.round(currentRequired));
+            html += `<tr><td class="c">${i}</td><td style="color:#ff8533; font-weight:bold;">${globalFm(currentShrink)} 元</td><td style="color:#4dadff; font-weight:bold;">${globalFm(currentRequired)} 元</td></tr>`;
+            if(i === years) { document.getElementById('infCardShrink').innerText = globalFm(currentShrink) + " 元"; document.getElementById('infCardRequired').innerText = globalFm(currentRequired) + " 元"; }
+        }
+        tb.innerHTML = html;
+
+        document.getElementById('infScrollArea').style.width = Math.max(800, years * 45) + "px";
+
+        if(document.getElementById('tab-inflation').classList.contains('active') && typeof Chart !== 'undefined') {
+            let ctx = document.getElementById('infChart').getContext('2d');
+            if(infChartInstance) infChartInstance.destroy();
+            infChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: '實質購買力 (縮水軌跡)', data: shrinkData, borderColor: '#ff8533', backgroundColor: '#ff8533', borderWidth: 3, pointRadius: 0, pointHoverRadius: 6, tension: 0.2 },
+                        { label: '未來所需金額 (開銷爬升)', data: requiredData, borderColor: '#4dadff', backgroundColor: '#4dadff', borderWidth: 3, pointRadius: 0, pointHoverRadius: 6, tension: 0.2 }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        x: { grid: { color: '#333' }, ticks: { color: '#aaa', font: { size: 12 } } },
+                        y: { grid: { color: '#333' }, ticks: { color: '#aaa', callback: function(v) { return (v/10000) + '萬'; } } }
+                    },
+                    plugins: {
+                        legend: { labels: { color: '#fff', font: { size: 13, weight: 'bold' } } },
+                        tooltip: {
+                            backgroundColor: 'rgba(20,20,20,0.95)', titleColor: '#4dadff', bodyFont: { size: 14 },
+                            callbacks: { label: function(c) { return c.dataset.label + '：' + c.raw.toLocaleString() + ' 元'; } }
+                        }
+                    }
+                }
+            });
+        }
+    }
+
+    // 啟動點：預設先跑第一個分頁
+    window.onload = function() {
+        calcInsurance();
+    };
+</script>
+</body>
+</html>
